@@ -9,7 +9,7 @@ https://github.com/Cyrita/wish-manga-translation-skill
 
 请用这个项目的 Codex 版 Skill 把我提供的漫画翻译成简体中文。
 首次使用请按项目说明检查环境并安装 Skill。
-按截图时间顺序阅读，裁掉左右黑边，保留原图，另存中文 PNG 和日中对照。
+按原有页序翻译，保留原始文件，另存中文 PNG 和日中对照。
 ```
 
 装好后，再翻译其他漫画时，附上图源并说「用 $manga-zh-studio 汉化这个文件夹」就行。
@@ -46,7 +46,9 @@ https://github.com/Cyrita/wish-manga-translation-skill
 
 在 Codex 里选中图源文件夹，或在消息里给出路径。
 
-> 用 $manga-zh-studio 试译这个文件夹的前三张。按截图时间排序，只裁左右黑边。跨页先读右页，保留人物介绍里的括注。请给我完整中文 PNG 和日中对照。
+> 用 $manga-zh-studio 试译这个文件夹的前三张。跨页先读右页，保留人物介绍里的括注。请给我完整中文 PNG 和日中对照。
+
+翻译前，Codex 会逐页进行[漫画图源边界审查](SKILL.md#漫画图源边界审查)。只在能确认阅读器背景或界面位于漫画页面之外时才裁切。边界不清就保留整页。
 
 看完成品，可以指定单页修改。
 
