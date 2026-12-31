@@ -2,7 +2,11 @@
 
 `wish-manga-translation-skill` (including `BubbleFit-CJK`, `reading_order.py`, `qa_engine.py`, `manga_loc_cli.py`, `setup_manager.py`, and `SKILL.md`) is licensed under the **MIT License** (see [LICENSE](LICENSE)).
 
-This repository **does not redistribute** any third-party GPL source code, AI model weights, or copyrighted manga artwork. External vision backends, model weights, and fonts are obtained separately by the user (either manually or via `manga-loc setup`) from their respective upstream repositories and remain governed by their original licenses.
+The Codex workflow in `studio/` uses the Python standard library, a local browser and locally installed fonts. The optional backends, model files and Python packages listed in sections 1–4 apply to the upstream workflow in `wish/`. This repository does not redistribute third-party GPL source code, model weights or fonts. The demonstration images are covered separately below.
+
+## Codex edition sample
+
+The files [002-ja.png](docs/examples/002-ja.png) and [002-zh.png](docs/examples/002-zh.png) show the same title page from chapter 4 of *わたしで童貞捨てたくせに* in Japanese and in an unofficial Simplified Chinese translation. Original story by 雲雀湯, manga by 霧崎秀征, original character design by U35. Both images carry a demonstration watermark. The underlying work belongs to its respective rights holders. These images are excluded from the MIT license. This repository grants no permission to reuse the artwork.
 
 ---
 
@@ -17,7 +21,7 @@ This repository **does not redistribute** any third-party GPL source code, AI mo
 
 ## 2. AI Model Weights (Downloaded Separately by User)
 
-The MTU + CTD vision backend downloads the following checkpoints from upstream hosts or mirrors listed in [`models.json`](models.json). **Users are responsible for reviewing and complying with each model's license and usage restrictions** (especially non-commercial / academic restrictions).
+The MTU + CTD vision backend downloads the following checkpoints from upstream hosts or mirrors listed in [`wish/models.json`](wish/models.json). **Users are responsible for reviewing and complying with each model's license and usage restrictions** (especially non-commercial / academic restrictions).
 
 | Model | Target File | Upstream Source | License / Restrictions |
 | :--- | :--- | :--- | :--- |
@@ -45,7 +49,7 @@ Public CN mirror (used only when `--mirror cn` or fallback is selected):
 
 ## 4. Python Dependencies
 
-Core CLI dependencies declared in `pyproject.toml`:
+The upstream CLI declares these dependencies in [`wish/pyproject.toml`](wish/pyproject.toml).
 - **OpenCV (`opencv-python`)** — Apache-2.0
 - **NumPy (`numpy`)** — BSD-3-Clause
 - **Pillow (`Pillow`)** — MIT-CMU
@@ -53,9 +57,9 @@ Core CLI dependencies declared in `pyproject.toml`:
 
 ---
 
-## 5. README Demonstration Images
+## 5. Upstream README Demonstration Images
 
-The side-by-side comparison figures in `docs/assets/` (`compare_dialogue.jpg`, `compare_action_dark.jpg`) contain adapted (translated and typeset) pages from the **OpenMantra Dataset**:
+The side-by-side comparison figures in `wish/docs/assets/` (`compare_dialogue.jpg`, `compare_action_dark.jpg`) contain adapted (translated and typeset) pages from the **OpenMantra Dataset**:
 - **Authors**: Ryota Hinami, Shonosuke Ishiwatari, Kazuhiko Yasuda, Yusuke Matsui (*"Towards Fully Automated Manga Translation"*, AAAI 2021, https://arxiv.org/abs/2012.14271)
 - **Repository**: https://github.com/mantra-inc/open-mantra-dataset
 - **License**: **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** — https://creativecommons.org/licenses/by-nc/4.0/

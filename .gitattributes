@@ -7,3 +7,6 @@ bin/manga-loc text eol=lf
 *.md text eol=lf
 *.json text eol=lf
 *.toml text eol=lf
+*.command text eol=lf
+*.js text eol=lf
+wish/bin/manga-loc text eol=lf

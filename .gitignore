@@ -33,3 +33,27 @@ _smoke_test/
 *_output/
 localized_output/
 dsh_localized_output/
+
+# Jobs and artwork remain on the machine that owns the source.
+.DS_Store
+Thumbs.db
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.psd
+*.tif
+*.tiff
+*.zip
+*.cbz
+*.pdf
+*.json
+*.txt
+.env
+.env.*
+work/
+jobs/
+output/
+.venv/
+.studio-*/

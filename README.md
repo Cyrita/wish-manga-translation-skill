@@ -1,139 +1,56 @@
-# wish-manga-translation-skill
+# 日漫汉化工作室 · Codex 版
 
-> **许愿式全自动漫画汉化 Skill + CLI** — 把生肉丢给你的多模态 Agent，一键产出接近汉化组水准的熟肉成品、Photoshop 透明文字层与质检报告。
+把日文漫画文件夹交给 Codex，先试译几页，确认人物语气和字体，再按话排字。原图只读，成品另存为中文 PNG，同时保留日中对照和透明文字层。
 
----
+这个 Fork 在 [QGuevera 的原项目](https://github.com/QGuevera/wish-manga-translation-skill) 基础上增加了独立的 Codex 工作流。Codex 负责读图、翻译和审稿，本机工具负责校对、嵌字和导出。无需单独配置翻译 API 或下载 OCR 模型。
 
-## 介绍
+## 彩页对照
 
-目前的 AI 漫画汉化 Skill 或工具效果大多不尽如人意。在被反复嵌字折磨后，我让 AI 开发了这个 Skill，目标是**许愿式地一键完成所有汉化工作**。
+点图放大，可以对照竖排书名的分色、渐变宣传语和右下角署名后的浅灰网点。
 
-在DSH上用DeepSeek-V4.1-Flash-1017能顺利工作。
+| 日文原版 | 简体中文 · Codex 版 |
+| :---: | :---: |
+| [![日文彩页，原版竖排标题和署名](docs/examples/002-ja.png)](docs/examples/002-ja.png) | [![同一彩页的中文排版，保留标题分色和署名底纹](docs/examples/002-zh.png)](docs/examples/002-zh.png) |
 
-本仓库包含完整自研的核心工具链：
+《わたしで童貞捨てたくせに》第 4 话扉页。原作 雲雀湯，漫画 霧崎秀征，角色原案 U35。中文为非官方试译。两张图仅作排版对照，作品权利归原权利人，图片不适用本项目的 MIT 许可。
 
-- **`SKILL.md`**：面向多模态 Agent 的全自动汉化作业规范（自动体检、看图建术语表、带断句翻译、视觉验收与增量返工）。
-- **`scripts/bubblefit_cjk.py`（BubbleFit-CJK v3.1）**：轮廓感知中文漫画自动嵌字引擎——贴合气泡内部轮廓自动居中排布、动态规划断行防劈词、支持 `|` 软断句、竖排标点/纵中横、黑底反白描边、连体双气泡 Voronoi 分瓣，并同步导出可进 PS 二次微调的透明 RGBA 文字层。
-- **`scripts/reading_order.py`**：基于分镜网格的日漫阅读顺序排序器（从上到下、从右到左）。
-- **`scripts/qa_engine.py`**：6 维量化质检引擎（溢出、偏心、禁则、字号一致性、语义割裂、对比度）+ 自动生成「原图 vs 成品」缺陷对比图。
-- **`scripts/manga_loc_cli.py` & `scripts/setup_manager.py`**：JSON-first 跨平台 CLI，自带零依赖环境体检（`doctor`）与一键配置/权重校验（`setup`）。
+## 安装
 
----
+需要能看图并访问本机文件的 Codex、Python 3.9 或更高版本、Chrome / Edge / Chromium 和简体中文字体。可以直接把下面这段话发给 Codex。
 
-## 使用方法
+> 请从 https://github.com/Cyrita/wish-manga-translation-skill 获取项目，阅读根目录 README，运行 bootstrap.py 安装或更新 manga-zh-studio。用自带的合成样图验证环境，保留已有的本地修改。
 
-把这个仓库链接发给你的多模态 Agent（如 DeepSeek Harness / Claude Code / Antigravity / Codex），让它帮你安装本 Skill 和必要依赖。
+也可以下载 [ZIP](https://github.com/Cyrita/wish-manga-translation-skill/archive/refs/heads/main.zip) 并解压，在仓库根目录选择一种方式运行。
 
-装好之后：
+| 系统 | 安装入口 | 命令行 |
+| --- | --- | --- |
+| macOS | 双击 `Install.command` | `python3 -B bootstrap.py` |
+| Windows | 双击 `Install.cmd` | `py -3 -B bootstrap.py` |
+| Linux | 在终端运行 | `python3 -B bootstrap.py` |
 
-1. 把漫画生肉目录丢给它
-2. 对它说「帮我完成汉化」
-3. 没了。
+安装器会用「你好」测试浏览器、字体和透明文字层。通过后才写入用户的 Codex 技能目录。安装完成后新开会话，若未识别技能，可重启 Codex。字体取自本机，缺少指定字款时会改用可用字体，并在 `report.json` 里标记 `fallback`。
 
-对，就是这么简单。
+## 第一次试译
 
-<details>
-<summary>给 Agent 或手动安装的快速命令参考（点击展开）</summary>
+在 Codex 里选中图源文件夹，或在消息里给出路径。
 
-1. **挂载 Skill**：将本仓库克隆或软链到你的 Agent 的 `skills/wish-manga-translation-skill` 目录（例如 `~/.dsh/skills/wish-manga-translation-skill` 或 `~/.claude/skills/wish-manga-translation-skill`）：
-   ```bash
-   git clone https://github.com/QGuevera/wish-manga-translation-skill.git ~/.dsh/skills/wish-manga-translation-skill
-   ```
-2. **环境体检**：
-   ```bash
-   ./manga-loc.cmd doctor        # Windows
-   ./bin/manga-loc doctor        # Linux / macOS
-   ```
-3. **一键配置依赖（三选一）**：
-   - **已装过 `manga-translator-ui`**（推荐，零重复下载）：
-     ```bash
-     ./manga-loc.cmd setup --mtu-dir "<你的 MTU 目录>" --download-fonts
-     ```
-   - **从零自动安装**（需显式同意 `THIRD_PARTY_NOTICES.md` 中的上游协议；国内用户可加 `--mirror cn` 走 ModelScope / hf-mirror）：
-     ```bash
-     ./manga-loc.cmd setup --install-mtu --download-models --download-fonts --accept-licenses --mirror cn
-     ```
-   - **离线 / 人工审核下载**（不执行任何下载，仅打印全部上游仓库 URL、协议、目标路径与 SHA256）：
-     ```bash
-     ./manga-loc.cmd setup --manual --mirror cn
-     ```
-4. **最终校验**：运行 `./manga-loc.cmd doctor --verify-hash`，确认输出 `"status": "ready"` 即可开始许愿汉化。
+> 用 $manga-zh-studio 试译这个文件夹的前三张。按截图时间排序，只裁左右黑边。跨页先读右页，保留人物介绍里的括注。请给我完整中文 PNG 和日中对照。
 
-</details>
+看完成品，可以指定单页修改。
 
----
+> 第 2 张右下角的署名有白边。请保留浅灰网点，只修这一块，另存新版。
 
-## 嵌字效果对比
+- **译文**　按人物关系和上下文区分称谓，核对固定译名、漏译和括号。可以把指定译法写进词表。
+- **排字**　竖排对白从右往左读，连体气泡可以分开定位。人名、小注、标题和署名可以单独设定字体、分色和字距。
+- **修图**　纯白气泡可保留与框边连通的线条。复杂背景可以另备修复素材，沿选区内侧柔化接缝。上方示例的署名底纹经过局部补绘。
+- **校对**　单页直接看 PNG。需要比较多个版本时，可生成本地对比页，用 J、A、B 切换原版和两个译版，按 T 同屏查看。
 
-以下展示在**完全相同的译文与修图底图**条件下，各主流开源自动嵌字算法与本仓库 **BubbleFit-CJK** 的直接效果对比：
+排字和导出在本机完成。使用在线 Codex 读图时，输入会按所用服务的会话设置处理。请使用有权处理的图源，并将漫画和工作文件保存在仓库外。
 
-### 场景一：多气泡日常对话（大小泡混排、窄泡、情绪台词）
-![日常多气泡嵌字对比](docs/assets/compare_dialogue.jpg)
+## 开发与来源
 
-### 场景二：战斗 / 喊叫 / 黑底反白 / 无气泡混合场景
-![战斗与黑底反白嵌字对比](docs/assets/compare_action_dark.jpg)
+[排字稿格式与校对规则](SKILL.md) · [本机工具与测试](studio/) · [原项目文档](wish/README.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-> **99 页 / 756 气泡跨题材受控盲测汇总**
->
-> | 嵌字引擎 | 综合分 | 气泡一次通过率 | 整页免修率 | 硬伤数 | 平均溢出 | 禁则违规 | 页内字号波动 (CV) |
-> | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-> | **BubbleFit-CJK v3（本仓库）** | **95.2** | **91.8%** | **73.7%** | **6** | **0.19%** | **0** | **0.098** |
-> | MTU Tuned (BalloonFill) | 87.5 | 65.6% | 25.3% | 18 | 0.57% | 0 | 0.313 |
-> | MTU 默认配置 | 81.1 | 58.7% | 15.2% | 18 | 0.59% | 2 | 0.311 |
-> | BallonsTranslator v1.5 | 80.6 | 64.6% | 18.2% | 33 | 1.04% | 11 | 0.251 |
-> | ComiTrans v2.6 | 77.3 | 59.9% | 20.2% | 173 | 3.01% | 47 | 0.215 |
-> | Comic-Translate v3.0 | 72.1 | 64.8% | 17.2% | 82 | 0.56% | 62 | 0.198 |
->
->
-> <sub>*示例漫画原图取自开源学术评测数据集 [OpenMantra Dataset](https://github.com/mantra-inc/open-mantra-dataset)（Hinami et al., AAAI 2021, [arXiv:2012.14271](https://arxiv.org/abs/2012.14271)），依据 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 协议进行非商用翻译与嵌字改编展示。*</sub>
+运行 `python3 -B -m unittest discover -s studio -p "test_*.py"` 检查核心功能。设置环境变量 `STUDIO_TEST_BROWSER=auto` 后再运行同一命令，可同时验证浏览器排字和图片导出。
 
----
-
-## 原理与工作流
-
-```text
-生肉目录 ─▶ extract(检测/OCR/消字/分格排序) ─▶ Agent 看拼图 + 建术语表 + 带 `|` 翻译 ─▶ BubbleFit-CJK 嵌字 ─▶ 6维QA + 视觉复核 ─▶ 缺陷页秒级增量返工
-```
-
-- **本地视觉处理**。`extract` 负责气泡分割、文本检测与 MangaOCR。`render` 对泡外字合并 MTU 和 CTD 的笔画蒙版，再进行局部消字。只改排版时会复用消字底图。
-- **看图驱动翻译**：CLI 自动把多页编号拼成总览图，Agent 看清画面人物与情绪后再建术语表翻译，并在台词中标注 `|` 软断句与 `skip`（自动无痕还原拟声词/页码原画稿）。
-- **轮廓贴合 + 闭环质检**：`BubbleFit-CJK` 沿气泡内轮廓动态规划排布文字，随后由 `qa` 生成量化报告与原图/成品缺陷对比图，只对有问题页面秒级重渲，绝不重跑 OCR 与修图。
-
----
-
-## 必要依赖
-
-### 硬件要求
-
-| 组件 | 最低要求 | 推荐配置 | 说明 |
-| :--- | :--- | :--- | :--- |
-| **GPU** | 支持 CUDA 的 NVIDIA 显卡（≥ 6 GB 显存） | **≥ 8–12 GB 显存** | 仅 `extract` 阶段使用 GPU；无独显可退回 CPU，但提图较慢 |
-| **内存** | 16 GB | 16–32 GB | 2048px 修图与批量缓存 |
-| **磁盘空间** | ~5 GB | ~10–15 GB | 含 Python/PyTorch 环境及 ~0.94 GB 模型权重 |
-
-### 软件与外部依赖
-
-- **宿主 Agent**：需支持**多模态看图**、**命令行执行**与**文件读写**（如 DeepSeek Harness、Claude Code、Antigravity 等）。
-- **核心 Python 库**（Python 3.10–3.12，见 [`pyproject.toml`](pyproject.toml)）：`opencv-python`、`numpy`、`Pillow`、`jieba`（中文分词防劈词）。
-- **外部视觉后端（纯子进程调用，未内置源码）**：[`manga-translator-ui`](https://github.com/hgmzhn/manga-translator-ui)（GPL-3.0）及其 Python/PyTorch 环境。
-- **5 组 AI 模型权重（约 0.94 GB，不随仓库分发）**：
-  - `mangalens.pt`（气泡分割）、`detect-20241225.ckpt`（主文本检测）、`comictextdetector.pt.onnx`（泡外笔画检测）、`ysgyolo_yolo26_2.0.pt`（倾斜框补充）、`manga-ocr-base`（日漫 OCR）、`lamalarge.onnx` / `lama_large_512px.ckpt`（涂白修图）。
-  - 详细上游出处、许可协议与校验和见 [`models.json`](models.json) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，可通过 `manga-loc setup` 自动校验下载或 `--manual` 手动获取。
-- **推荐嵌字字体（约 43 MB，SIL OFL 1.1）**：Adobe 思源黑体（Medium / Heavy）与思源宋体（Regular），由 `manga-loc setup --download-fonts` 自动拉取（缺失时自动兜底到系统字体）。
-
----
-
-## 致谢
-
-感谢以下优秀的开源项目、模型、数据集与字体作者（完整协议与链接见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）：
-
-- **视觉框架与检测/修图/OCR 模型**：[manga-translator-ui](https://github.com/hgmzhn/manga-translator-ui)、[manga-image-translator](https://github.com/zyddnys/manga-image-translator)、[MangaLens (manga109-segmentation-bubble)](https://huggingface.co/huyvux3005/manga109-segmentation-bubble)、[YSG](https://github.com/lhj5426/YSG)、[MangaOCR](https://github.com/kha-white/manga-ocr)、[LaMa](https://github.com/advimman/lama) & [AnimeMangaInpainting](https://huggingface.co/dreMaz/AnimeMangaInpainting) & [manga-image-translator-rust](https://github.com/frederik-uni/manga-image-translator-rust)
-- **字体与基础库**：[Adobe Source Han Sans / Serif（思源黑体 / 思源宋体）](https://github.com/adobe-fonts)、[jieba](https://github.com/fxsjy/jieba)
-- **开源对比工具与评测数据集**：[BallonsTranslator](https://github.com/dmMaze/BallonsTranslator)、[ComiTrans](https://github.com/liseami/ComiTrans)、[comic-translate](https://github.com/ogkalu2/comic-translate)、[OpenMantra Dataset](https://github.com/mantra-inc/open-mantra-dataset)
-- **AI 协作致谢**：特别致谢 **Gemini**与 **DeepSeek**。
-
----
-
-## 许可协议
-
-本仓库自研代码采用 [MIT License](LICENSE) 开源；外部后端、第三方模型权重、字体及演示样张均归各自原作者所有，并受其原始许可协议约束，详情请务必阅读 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+本版从上游 [cc03f34](https://github.com/QGuevera/wish-manga-translation-skill/commit/cc03f349021c19c7af26a89824e2710421e43835) 分出，保留原项目的提交历史和 [MIT 许可](LICENSE)。上游程序、[工作流原文](wish/WORKFLOW.md) 与示例保存在 [wish/](wish/)。根目录安装器只安装 Codex 版运行文件、技能说明和许可文件。
